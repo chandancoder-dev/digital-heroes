@@ -9,6 +9,7 @@ import Scores from "./pages/Scores";
 import Charities from "./pages/Charities";
 import Subscription from "./pages/Subscription";
 import Draw from "./pages/Draw";
+import WinnerProof from "./pages/WinnerProof";
 import AdminDashboard from "./pages/AdminDashboard";
 
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -21,16 +22,12 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          {/* Public Routes */}
-
+          {/* Public routes */}
           <Route path="/" element={<Home />} />
-
           <Route path="/login" element={<Login />} />
-
           <Route path="/register" element={<Register />} />
 
-          {/* Subscriber Routes */}
-
+          {/* Protected user routes */}
           <Route
             path="/dashboard"
             element={
@@ -76,8 +73,16 @@ function App() {
             }
           />
 
-          {/* Admin Route */}
+          <Route
+            path="/winner-proof"
+            element={
+              <ProtectedRoute>
+                <WinnerProof />
+              </ProtectedRoute>
+            }
+          />
 
+          {/* Protected admin route */}
           <Route
             path="/admin"
             element={
