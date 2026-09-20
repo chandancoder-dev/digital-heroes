@@ -8,8 +8,11 @@ import Dashboard from "./pages/Dashboard";
 import Scores from "./pages/Scores";
 import Charities from "./pages/Charities";
 import Subscription from "./pages/Subscription";
+import Draw from "./pages/Draw";
+import AdminDashboard from "./pages/AdminDashboard";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import AdminRoute from "./components/AdminRoute";
 
 import "./App.css";
 
@@ -19,13 +22,14 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public Routes */}
+
           <Route path="/" element={<Home />} />
 
           <Route path="/login" element={<Login />} />
 
           <Route path="/register" element={<Register />} />
 
-          {/* Protected Subscriber Routes */}
+          {/* Subscriber Routes */}
 
           <Route
             path="/dashboard"
@@ -60,6 +64,26 @@ function App() {
               <ProtectedRoute>
                 <Subscription />
               </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/draw"
+            element={
+              <ProtectedRoute>
+                <Draw />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Admin Route */}
+
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminDashboard />
+              </AdminRoute>
             }
           />
         </Routes>
