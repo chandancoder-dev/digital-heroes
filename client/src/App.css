@@ -1635,3 +1635,83 @@
     height: 210px;
   }
 }
+
+/* =========================================
+   CHARITY CONTRIBUTION
+========================================= */
+
+.contribution-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  margin-bottom: 28px;
+  padding: 26px 28px;
+  background: #0f172a;
+  border-radius: 18px;
+  color: #ffffff;
+}
+
+.contribution-card span {
+  display: block;
+  margin-bottom: 8px;
+  color: #60a5fa;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.contribution-card h2 {
+  margin: 0 0 6px;
+  font-size: 34px;
+}
+
+.contribution-card p {
+  max-width: 650px;
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.contribution-card input {
+  width: 100px;
+  padding: 13px;
+  border: 1px solid #475569;
+  border-radius: 10px;
+  outline: none;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 16px;
+  text-align: center;
+}
+
+.contribution-card input:focus {
+  border-color: #60a5fa;
+}
+
+.charity-success {
+  margin: 0 0 20px;
+  color: #16a34a;
+  font-size: 14px;
+}
+
+.charity-select-button.selected {
+  background: #16a34a;
+}
+
+.charity-select-button.selected:hover {
+  background: #15803d;
+}
+
+@media (max-width: 650px) {
+  .contribution-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .contribution-card input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
