@@ -11,8 +11,11 @@ function Dashboard() {
   const [charityName, setCharityName] = useState("");
   const [contribution, setContribution] = useState(null);
 
+  const [subscription, setSubscription] = useState(null);
+
   const [loadingScores, setLoadingScores] = useState(true);
   const [loadingCharity, setLoadingCharity] = useState(true);
+  const [loadingSubscription, setLoadingSubscription] = useState(true);
 
   useEffect(() => {
     const loadScores = async () => {
@@ -92,8 +95,48 @@ function Dashboard() {
     loadCharity();
   }, [user]);
 
+  useEffect(() => {
+    const loadSubscription = async () => {
+      if (!user) return;
+
+      setLoadingSubscription(true);
+
+      const { data, error } = await supabase
+        .from("subscriptions")
+        .select("id, plan_type, status, amount, currency, current_period_end")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        console.error("Dashboard subscription error:", error.message);
+        setSubscription(null);
+      } else {
+        setSubscription(data);
+      }
+
+      setLoadingSubscription(false);
+    };
+
+    loadSubscription();
+  }, [user]);
+
   const scoreCount = scores.length;
   const latestScore = scores.length > 0 ? scores[0].score : null;
+
+  const isSubscriptionActive = subscription?.status === "active";
+
+  const subscriptionPlan =
+    subscription?.plan_type === "monthly"
+      ? "Monthly plan"
+      : subscription?.plan_type === "yearly"
+        ? "Yearly plan"
+        : null;
+
+  const subscriptionEndDate = subscription?.current_period_end
+    ? new Date(subscription.current_period_end).toLocaleDateString("en-GB")
+    : null;
 
   return (
     <main className="dashboard-page">
@@ -117,9 +160,25 @@ function Dashboard() {
         <div className="dashboard-card">
           <span>SUBSCRIPTION</span>
 
-          <h2>Inactive</h2>
+          <h2>
+            {loadingSubscription
+              ? "..."
+              : isSubscriptionActive
+                ? "Active"
+                : "Inactive"}
+          </h2>
 
-          <p>Subscribe to participate in platform features.</p>
+          <p>
+            {loadingSubscription
+              ? "Checking your subscription..."
+              : isSubscriptionActive
+                ? `${subscriptionPlan}${
+                    subscriptionEndDate
+                      ? ` · Renews on ${subscriptionEndDate}`
+                      : ""
+                  }`
+                : "Subscribe to participate in platform features."}
+          </p>
         </div>
 
         <div className="dashboard-card">
