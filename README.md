@@ -118,3 +118,33 @@ Approve / Reject
 Payment Status
    ↓
 Pending → Paid
+
+
+
+## Project Structure
+
+```text
+digital-heroes/
+├── client/                         React + Vite frontend
+│   └── src/
+│       ├── components/             Reusable UI components
+│       ├── pages/                  Route-level pages
+│       ├── layouts/                User and admin layouts
+│       ├── services/               API and external service clients
+│       ├── hooks/                  Custom React hooks
+│       ├── context/                Application context
+│       ├── utils/                  Utility functions
+│       └── assets/                 Images and static assets
+│
+├── server/                         Node.js + Express backend
+│   └── src/
+│       ├── config/                 Environment and service configuration
+│       ├── routes/                 API route definitions
+│       ├── controllers/            Request handlers
+│       ├── services/               Application business logic
+│       ├── middleware/             Authentication and validation
+│       ├── utils/                  Backend utility functions
+│       └── server.js               Server entry point
+│
+├── README.md                       Project documentation
+├── .gitignore                      Git ignored files
