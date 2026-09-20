@@ -7,6 +7,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Scores from "./pages/Scores";
 import Charities from "./pages/Charities";
+import Subscription from "./pages/Subscription";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -49,6 +50,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <Charities />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/subscription"
+            element={
+              <ProtectedRoute>
+                <Subscription />
               </ProtectedRoute>
             }
           />
