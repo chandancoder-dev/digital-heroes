@@ -121,9 +121,9 @@ Pending → Paid
 
 
 
-## Project Structure
+Project Structure
 
-```text
+text
 digital-heroes/
 ├── client/                         React + Vite frontend
 │   └── src/
