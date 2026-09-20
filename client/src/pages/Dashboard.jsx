@@ -8,7 +8,11 @@ function Dashboard() {
   const navigate = useNavigate();
 
   const [scores, setScores] = useState([]);
+  const [charityName, setCharityName] = useState("");
+  const [contribution, setContribution] = useState(null);
+
   const [loadingScores, setLoadingScores] = useState(true);
+  const [loadingCharity, setLoadingCharity] = useState(true);
 
   useEffect(() => {
     const loadScores = async () => {
@@ -23,21 +27,72 @@ function Dashboard() {
         .order("score_date", { ascending: false });
 
       if (error) {
-        console.error("Dashboard score loading error:", error.message);
+        console.error("Dashboard score error:", error.message);
         setScores([]);
-        setLoadingScores(false);
-        return;
+      } else {
+        setScores(data || []);
       }
 
-      setScores(data || []);
       setLoadingScores(false);
     };
 
     loadScores();
   }, [user]);
 
-  const scoreCount = scores.length;
+  useEffect(() => {
+    const loadCharity = async () => {
+      if (!user) return;
 
+      setLoadingCharity(true);
+
+      const { data: selection, error: selectionError } = await supabase
+        .from("user_charities")
+        .select("charity_id, contribution_percentage")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (selectionError) {
+        console.error(
+          "Dashboard charity selection error:",
+          selectionError.message,
+        );
+
+        setCharityName("");
+        setContribution(null);
+        setLoadingCharity(false);
+        return;
+      }
+
+      if (!selection) {
+        setCharityName("");
+        setContribution(null);
+        setLoadingCharity(false);
+        return;
+      }
+
+      const { data: charity, error: charityError } = await supabase
+        .from("charities")
+        .select("name")
+        .eq("id", selection.charity_id)
+        .single();
+
+      if (charityError) {
+        console.error("Dashboard charity details error:", charityError.message);
+
+        setCharityName("");
+        setContribution(null);
+      } else {
+        setCharityName(charity.name);
+        setContribution(selection.contribution_percentage);
+      }
+
+      setLoadingCharity(false);
+    };
+
+    loadCharity();
+  }, [user]);
+
+  const scoreCount = scores.length;
   const latestScore = scores.length > 0 ? scores[0].score : null;
 
   return (
@@ -82,9 +137,15 @@ function Dashboard() {
         <div className="dashboard-card">
           <span>CHARITY</span>
 
-          <h2>Not selected</h2>
+          <h2>{loadingCharity ? "..." : charityName || "Not selected"}</h2>
 
-          <p>Choose a charity and set your contribution percentage.</p>
+          <p>
+            {loadingCharity
+              ? "Loading your charity selection..."
+              : charityName
+                ? `${contribution}% contribution`
+                : "Choose a charity and set your contribution percentage."}
+          </p>
         </div>
 
         <div className="dashboard-card">
