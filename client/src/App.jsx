@@ -6,6 +6,7 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Scores from "./pages/Scores";
+import Charities from "./pages/Charities";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -18,10 +19,13 @@ function App() {
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Home />} />
+
           <Route path="/login" element={<Login />} />
+
           <Route path="/register" element={<Register />} />
 
           {/* Protected Subscriber Routes */}
+
           <Route
             path="/dashboard"
             element={
@@ -36,6 +40,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <Scores />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/charities"
+            element={
+              <ProtectedRoute>
+                <Charities />
               </ProtectedRoute>
             }
           />
