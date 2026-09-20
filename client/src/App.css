@@ -934,3 +934,448 @@
     font-size: 32px;
   }
 }
+
+/* =========================================
+   DASHBOARD
+========================================= */
+
+.dashboard-page {
+  min-height: 100vh;
+  padding: 120px 7% 80px;
+  background: #f8fafc;
+}
+
+.dashboard-header {
+  max-width: 1200px;
+  margin: 0 auto 42px;
+}
+
+.dashboard-eyebrow,
+.scores-header span,
+.scores-list-heading span {
+  display: inline-block;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #2563eb;
+}
+
+.dashboard-header h1 {
+  margin: 0;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.05;
+  color: #0f172a;
+}
+
+.dashboard-header p {
+  max-width: 650px;
+  margin-top: 18px;
+  color: #64748b;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+/* Dashboard cards */
+
+.dashboard-grid {
+  max-width: 1200px;
+  margin: 0 auto 60px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+
+.dashboard-card {
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.dashboard-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 35px rgba(15, 23, 42, 0.08);
+}
+
+.dashboard-card span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #64748b;
+}
+
+.dashboard-card h2 {
+  margin: 12px 0 8px;
+  font-size: 28px;
+  color: #0f172a;
+}
+
+.dashboard-card p {
+  margin: 0;
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Score tracker section */
+
+.dashboard-section {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  background: #0f172a;
+  border-radius: 22px;
+  color: #ffffff;
+}
+
+.dashboard-section .dashboard-eyebrow {
+  color: #60a5fa;
+}
+
+.dashboard-section h2 {
+  margin: 0 0 8px;
+  font-size: 30px;
+}
+
+.dashboard-section p {
+  margin: 0;
+  max-width: 600px;
+  color: #cbd5e1;
+  line-height: 1.6;
+}
+
+.dashboard-primary-button {
+  border: none;
+  padding: 14px 22px;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.dashboard-primary-button:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+}
+
+/* =========================================
+   SCORE TRACKER
+========================================= */
+
+.scores-page {
+  min-height: 100vh;
+  padding: 120px 7% 80px;
+  background: #f8fafc;
+}
+
+.scores-header {
+  max-width: 1200px;
+  margin: 0 auto 40px;
+}
+
+.scores-header h1 {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 56px);
+  color: #0f172a;
+}
+
+.scores-header p {
+  max-width: 650px;
+  margin-top: 16px;
+  color: #64748b;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+/* Add score card */
+
+.score-form-card {
+  max-width: 1200px;
+  margin: 0 auto 40px;
+  padding: 30px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+}
+
+.score-form-card h2 {
+  margin: 0 0 24px;
+  color: #0f172a;
+  font-size: 24px;
+}
+
+.score-form-card form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 18px;
+}
+
+.score-form-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.score-form-card input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  outline: none;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 15px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.score-form-card input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.score-form-card button {
+  padding: 13px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.score-form-card button:hover {
+  background: #1d4ed8;
+}
+
+.score-form-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Messages */
+
+.score-error {
+  margin: 18px 0 0;
+  color: #dc2626;
+  font-size: 14px;
+}
+
+.score-success {
+  margin: 18px 0 0;
+  color: #16a34a;
+  font-size: 14px;
+}
+
+/* Scores list */
+
+.scores-list-section {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.scores-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.scores-list-heading h2 {
+  margin: 0;
+  font-size: 28px;
+  color: #0f172a;
+}
+
+.scores-list-heading strong {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 14px;
+}
+
+.scores-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.score-row:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+}
+
+.score-row > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.score-row > div:first-child strong {
+  font-size: 30px;
+  color: #0f172a;
+}
+
+.score-row > div:first-child span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.score-row > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.score-row > div:last-child > span {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.score-row button {
+  padding: 8px 13px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  color: #dc2626;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.score-row button:hover {
+  background: #fef2f2;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .score-form-card form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .score-form-card button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 650px) {
+  .dashboard-page,
+  .scores-page {
+    padding: 100px 20px 60px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-section {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dashboard-primary-button {
+    width: 100%;
+  }
+
+  .score-form-card {
+    padding: 22px;
+  }
+
+  .score-form-card form {
+    grid-template-columns: 1fr;
+  }
+
+  .scores-list-heading {
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .score-row {
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .score-row > div:last-child {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+}
+
+.score-form-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.score-cancel-button {
+  background: #ffffff !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.score-cancel-button:hover {
+  background: #f8fafc !important;
+}
+
+.score-edit-button {
+  border-color: #bfdbfe !important;
+  color: #2563eb !important;
+}
+
+.score-edit-button:hover {
+  background: #eff6ff !important;
+}
+
+@media (max-width: 650px) {
+  .score-form-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .score-form-actions button {
+    width: 100%;
+  }
+}
