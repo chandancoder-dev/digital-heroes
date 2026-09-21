@@ -21,10 +21,12 @@ function Draw() {
       setLoading(true);
       setMessage("");
 
-      // Load the latest monthly draw
+      // Load the latest published monthly draw.
+      // Simulated/test draws are not shown to normal users.
       const { data: drawData, error: drawError } = await supabase
         .from("draws")
         .select("*")
+        .eq("status", "published")
         .order("draw_month", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -38,7 +40,7 @@ function Draw() {
       }
 
       if (!drawData) {
-        console.error("No monthly draw is currently available.");
+        console.error("No published monthly draw is currently available.");
         setDraw(null);
         setMessage("No monthly draw is currently available.");
         setLoading(false);
@@ -47,7 +49,7 @@ function Draw() {
 
       setDraw(drawData);
 
-      // Load user's existing draw entry for the current draw
+      // Load user's existing draw entry for the current published draw.
       const { data: entry, error: entryError } = await supabase
         .from("draw_entries")
         .select("*")
@@ -65,7 +67,7 @@ function Draw() {
         setSelectedNumbers([]);
       }
 
-      // Load user's latest 5 scores
+      // Load user's latest 5 Stableford scores.
       const { data: scoreData, error: scoreError } = await supabase
         .from("scores")
         .select("id, score, score_date")
@@ -238,7 +240,6 @@ function Draw() {
           <div className="draw-number-grid">
             {Array.from({ length: 45 }, (_, index) => {
               const number = index + 1;
-
               const selected = selectedNumbers.includes(number);
 
               return (
