@@ -24,15 +24,7 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public Home */}
-          <Route
-            path="/"
-            element={
-              <>
-                <Navbar />
-                <Home />
-              </>
-            }
-          />
+          <Route path="/" element={<Home />} />
 
           {/* Public Authentication */}
           <Route path="/login" element={<Login />} />
