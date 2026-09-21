@@ -14,15 +14,19 @@ function AdminDashboard() {
 
   const [draws, setDraws] = useState([]);
   const [winners, setWinners] = useState([]);
+  const [winnerProofs, setWinnerProofs] = useState({});
 
   const [loading, setLoading] = useState(true);
   const [runningSimulation, setRunningSimulation] = useState(false);
+  const [processingWinner, setProcessingWinner] = useState(null);
 
   const [simulationResult, setSimulationResult] = useState(null);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const loadAdminData = async () => {
     setLoading(true);
+    setError("");
 
     const [
       usersResult,
@@ -54,17 +58,74 @@ function AdminDashboard() {
         .order("draw_month", { ascending: false }),
     ]);
 
+    if (usersResult.error) {
+      console.error("Users loading error:", usersResult.error.message);
+    }
+
+    if (subscriptionsResult.error) {
+      console.error(
+        "Subscriptions loading error:",
+        subscriptionsResult.error.message,
+      );
+    }
+
+    if (charitiesResult.error) {
+      console.error("Charities loading error:", charitiesResult.error.message);
+    }
+
+    if (winnersResult.error) {
+      console.error("Winners loading error:", winnersResult.error.message);
+    }
+
+    if (drawsResult.error) {
+      console.error("Draws loading error:", drawsResult.error.message);
+    }
+
+    const loadedWinners = winnersResult.data || [];
+
     setStats({
       users: usersResult.count || 0,
       activeSubscribers: subscriptionsResult.count || 0,
       charities: charitiesResult.count || 0,
-      winners: winnersResult.data?.length || 0,
+      winners: loadedWinners.length,
     });
 
     setDraws(drawsResult.data || []);
-    setWinners(winnersResult.data || []);
+    setWinners(loadedWinners);
+
+    await loadWinnerProofs(loadedWinners);
 
     setLoading(false);
+  };
+
+  const loadWinnerProofs = async (winnerList) => {
+    if (!winnerList.length) {
+      setWinnerProofs({});
+      return;
+    }
+
+    const winnerIds = winnerList.map((winner) => winner.id);
+
+    const { data, error } = await supabase
+      .from("winner_proofs")
+      .select("*")
+      .in("winner_id", winnerIds)
+      .order("submitted_at", { ascending: false });
+
+    if (error) {
+      console.error("Winner proofs loading error:", error.message);
+      return;
+    }
+
+    const proofMap = {};
+
+    (data || []).forEach((proof) => {
+      if (!proofMap[proof.winner_id]) {
+        proofMap[proof.winner_id] = proof;
+      }
+    });
+
+    setWinnerProofs(proofMap);
   };
 
   useEffect(() => {
@@ -74,6 +135,7 @@ function AdminDashboard() {
   const runSimulation = async (drawId) => {
     setRunningSimulation(true);
     setMessage("");
+    setError("");
     setSimulationResult(null);
 
     const { data, error } = await supabase.rpc("run_draw_simulation", {
@@ -82,20 +144,86 @@ function AdminDashboard() {
 
     if (error) {
       console.error("Draw simulation error:", error.message);
-
-      setMessage(`Simulation failed: ${error.message}`);
-
+      setError(`Simulation failed: ${error.message}`);
       setRunningSimulation(false);
       return;
     }
 
     setSimulationResult(data);
-
     setMessage("Draw simulation completed successfully.");
 
     await loadAdminData();
 
     setRunningSimulation(false);
+  };
+
+  const getProofUrl = async (filePath) => {
+    const { data, error } = await supabase.storage
+      .from("winner-proofs")
+      .createSignedUrl(filePath, 60 * 10);
+
+    if (error) {
+      console.error("Proof URL error:", error.message);
+      setError("Unable to open the winner proof.");
+      return;
+    }
+
+    if (data?.signedUrl) {
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const updateWinnerStatus = async (winnerId, status) => {
+    setProcessingWinner(winnerId);
+    setMessage("");
+    setError("");
+
+    const { error } = await supabase
+      .from("winners")
+      .update({
+        verification_status: status,
+      })
+      .eq("id", winnerId);
+
+    if (error) {
+      console.error("Winner verification error:", error.message);
+      setError(`Unable to update winner: ${error.message}`);
+      setProcessingWinner(null);
+      return;
+    }
+
+    setWinners((currentWinners) =>
+      currentWinners.map((winner) =>
+        winner.id === winnerId
+          ? {
+              ...winner,
+              verification_status: status,
+            }
+          : winner,
+      ),
+    );
+
+    setMessage(
+      status === "approved"
+        ? "Winner proof approved successfully."
+        : "Winner proof rejected.",
+    );
+
+    setProcessingWinner(null);
+  };
+
+  const formatMatchType = (matchType) => {
+    if (!matchType) return "—";
+
+    return matchType
+      .replace("_", " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "—";
+
+    return new Date(date).toLocaleDateString("en-GB");
   };
 
   if (loading) {
@@ -108,6 +236,7 @@ function AdminDashboard() {
 
   return (
     <main className="admin-page">
+      {/* Header */}
       <section className="admin-header">
         <div>
           <span className="dashboard-eyebrow">ADMIN CONTROL CENTER</span>
@@ -120,40 +249,30 @@ function AdminDashboard() {
         </div>
       </section>
 
+      {/* Statistics */}
       <section className="admin-stats-grid">
         <div className="admin-stat-card">
           <span>TOTAL USERS</span>
-
-          <h2>{stats.users}</h2>
-
-          <p>Registered platform users</p>
+          <strong>{stats.users}</strong>
         </div>
 
         <div className="admin-stat-card">
           <span>ACTIVE SUBSCRIBERS</span>
-
-          <h2>{stats.activeSubscribers}</h2>
-
-          <p>Currently active subscriptions</p>
+          <strong>{stats.activeSubscribers}</strong>
         </div>
 
         <div className="admin-stat-card">
           <span>ACTIVE CHARITIES</span>
-
-          <h2>{stats.charities}</h2>
-
-          <p>Available charity partners</p>
+          <strong>{stats.charities}</strong>
         </div>
 
         <div className="admin-stat-card">
-          <span>WINNERS</span>
-
-          <h2>{stats.winners}</h2>
-
-          <p>Recorded draw winners</p>
+          <span>TOTAL WINNERS</span>
+          <strong>{stats.winners}</strong>
         </div>
       </section>
 
+      {/* Draw Management */}
       <section className="admin-section">
         <div className="admin-section-header">
           <div>
@@ -183,7 +302,7 @@ function AdminDashboard() {
                 {draws.map((draw) => (
                   <tr key={draw.id}>
                     <td>
-                      {new Date(draw.draw_month).toLocaleDateString("en-GB", {
+                      {new Date(draw.draw_month).toLocaleDateString("en-US", {
                         month: "long",
                         year: "numeric",
                       })}
@@ -195,14 +314,13 @@ function AdminDashboard() {
 
                     <td>{draw.draw_mode}</td>
 
-                    <td>{draw.active_subscriber_count}</td>
+                    <td>{draw.active_subscriber_count || 0}</td>
 
-                    <td>
-                      ₹{Number(draw.prize_pool || 0).toLocaleString("en-IN")}
-                    </td>
+                    <td>₹{Number(draw.prize_pool || 0).toLocaleString()}</td>
 
                     <td>
                       <button
+                        type="button"
                         className="admin-action-button"
                         onClick={() => runSimulation(draw.id)}
                         disabled={runningSimulation}
@@ -218,84 +336,58 @@ function AdminDashboard() {
         )}
 
         {message && <p className="admin-message">{message}</p>}
+
+        {error && <p className="winner-proof-error">{error}</p>}
       </section>
 
+      {/* Simulation Result */}
       {simulationResult && (
         <section className="admin-section">
           <div className="admin-section-header">
             <div>
               <span className="dashboard-eyebrow">SIMULATION RESULT</span>
 
-              <h2>Draw Results</h2>
+              <h2>Latest Draw Simulation</h2>
             </div>
           </div>
 
           <div className="simulation-result-grid">
             <div className="simulation-card">
               <span>WINNING NUMBERS</span>
-
               <strong>{simulationResult.winning_numbers?.join(" · ")}</strong>
             </div>
 
             <div className="simulation-card">
               <span>ACTIVE SUBSCRIBERS</span>
-
               <strong>{simulationResult.active_subscribers}</strong>
             </div>
 
             <div className="simulation-card">
               <span>PRIZE POOL</span>
-
               <strong>
-                ₹
-                {Number(simulationResult.prize_pool || 0).toLocaleString(
-                  "en-IN",
-                )}
+                ₹{Number(simulationResult.prize_pool || 0).toLocaleString()}
               </strong>
             </div>
 
             <div className="simulation-card">
-              <span>5 MATCH</span>
-
+              <span>5 MATCH WINNERS</span>
               <strong>{simulationResult.five_match_winners}</strong>
-
-              <small>
-                Pool: ₹
-                {Number(simulationResult.five_match_pool || 0).toLocaleString(
-                  "en-IN",
-                )}
-              </small>
             </div>
 
             <div className="simulation-card">
-              <span>4 MATCH</span>
-
+              <span>4 MATCH WINNERS</span>
               <strong>{simulationResult.four_match_winners}</strong>
-
-              <small>
-                Pool: ₹
-                {Number(simulationResult.four_match_pool || 0).toLocaleString(
-                  "en-IN",
-                )}
-              </small>
             </div>
 
             <div className="simulation-card">
-              <span>3 MATCH</span>
-
+              <span>3 MATCH WINNERS</span>
               <strong>{simulationResult.three_match_winners}</strong>
-
-              <small>
-                Pool: ₹
-                {Number(simulationResult.three_match_pool || 0).toLocaleString(
-                  "en-IN",
-                )}
-              </small>
             </div>
           </div>
         </section>
       )}
 
+      {/* Winner Management */}
       <section className="admin-section">
         <div className="admin-section-header">
           <div>
@@ -315,31 +407,81 @@ function AdminDashboard() {
                   <th>Match</th>
                   <th>Prize</th>
                   <th>Verification</th>
-                  <th>Created</th>
+                  <th>Proof</th>
+                  <th>Action</th>
                 </tr>
               </thead>
 
               <tbody>
-                {winners.map((winner) => (
-                  <tr key={winner.id}>
-                    <td>{winner.match_type}</td>
+                {winners.map((winner) => {
+                  const proof = winnerProofs[winner.id];
 
-                    <td>
-                      ₹
-                      {Number(winner.prize_amount || 0).toLocaleString("en-IN")}
-                    </td>
+                  return (
+                    <tr key={winner.id}>
+                      <td>{formatMatchType(winner.match_type)}</td>
 
-                    <td>
-                      <span className="admin-status">
-                        {winner.verification_status}
-                      </span>
-                    </td>
+                      <td>
+                        ₹{Number(winner.prize_amount || 0).toLocaleString()}
+                      </td>
 
-                    <td>
-                      {new Date(winner.created_at).toLocaleDateString("en-GB")}
-                    </td>
-                  </tr>
-                ))}
+                      <td>
+                        <span className="admin-status">
+                          {winner.verification_status}
+                        </span>
+                      </td>
+
+                      <td>
+                        {proof ? (
+                          <button
+                            type="button"
+                            className="admin-action-button"
+                            onClick={() => getProofUrl(proof.file_url)}
+                          >
+                            View Proof
+                          </button>
+                        ) : (
+                          "Not submitted"
+                        )}
+                      </td>
+
+                      <td>
+                        {winner.verification_status === "pending" ? (
+                          <div className="admin-winner-actions">
+                            <button
+                              type="button"
+                              className="admin-approve-button"
+                              onClick={() =>
+                                updateWinnerStatus(winner.id, "approved")
+                              }
+                              disabled={processingWinner === winner.id}
+                            >
+                              {processingWinner === winner.id
+                                ? "Updating..."
+                                : "Approve"}
+                            </button>
+
+                            <button
+                              type="button"
+                              className="admin-reject-button"
+                              onClick={() =>
+                                updateWinnerStatus(winner.id, "rejected")
+                              }
+                              disabled={processingWinner === winner.id}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span>
+                            {winner.verification_status === "approved"
+                              ? "Approved"
+                              : "Rejected"}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
