@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import CharityManagement from "../components/admin/CharityManagement";
 import ReportsAnalytics from "../components/admin/ReportsAnalytics";
 
 function AdminDashboard() {
-  const { profile } = useAuth();
+  const { profile, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [stats, setStats] = useState({
     users: 0,
@@ -739,6 +741,17 @@ function AdminDashboard() {
     return new Date(date).toLocaleDateString("en-GB");
   };
 
+  const handleLogout = async () => {
+    const { error } = await logout();
+
+    if (error) {
+      setError(`Unable to logout: ${error.message}`);
+      return;
+    }
+
+    navigate("/login", { replace: true });
+  };
+
   if (loading) {
     return (
       <main className="admin-page">
@@ -761,6 +774,14 @@ function AdminDashboard() {
             Manage subscribers, monthly draws, charities, winners and payouts.
           </p>
         </div>
+
+        <button
+          type="button"
+          className="admin-logout-button"
+          onClick={handleLogout}
+        >
+          Logout
+        </button>
       </section>
 
       {/* STATS */}

@@ -21,11 +21,12 @@ function Draw() {
       setLoading(true);
       setMessage("");
 
-      // Load current monthly draw
+      // Load the latest monthly draw
       const { data: drawData, error: drawError } = await supabase
         .from("draws")
         .select("*")
-        .eq("draw_month", "2026-09-01")
+        .order("draw_month", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
       if (drawError) {
@@ -37,7 +38,7 @@ function Draw() {
       }
 
       if (!drawData) {
-        console.error("No draw found for September 2026.");
+        console.error("No monthly draw is currently available.");
         setDraw(null);
         setMessage("No monthly draw is currently available.");
         setLoading(false);
@@ -46,7 +47,7 @@ function Draw() {
 
       setDraw(drawData);
 
-      // Load user's existing draw entry
+      // Load user's existing draw entry for the current draw
       const { data: entry, error: entryError } = await supabase
         .from("draw_entries")
         .select("*")
@@ -59,6 +60,9 @@ function Draw() {
       } else if (entry) {
         setExistingEntry(entry);
         setSelectedNumbers(entry.selected_numbers || []);
+      } else {
+        setExistingEntry(null);
+        setSelectedNumbers([]);
       }
 
       // Load user's latest 5 scores
@@ -110,7 +114,6 @@ function Draw() {
     }
 
     setSelectedNumbers(numbers.sort((a, b) => a - b));
-
     setMessage("");
   };
 
@@ -200,6 +203,12 @@ function Draw() {
     );
   }
 
+  const drawMonth = new Date(draw.draw_month).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
   return (
     <main className="draw-page">
       <section className="draw-header">
@@ -216,7 +225,7 @@ function Draw() {
         <div className="draw-card">
           <div className="draw-card-header">
             <div>
-              <span>SEPTEMBER 2026</span>
+              <span>{drawMonth.toUpperCase()}</span>
 
               <h2>Your numbers</h2>
             </div>
