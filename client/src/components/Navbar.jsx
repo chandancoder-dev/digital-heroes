@@ -33,6 +33,8 @@ function Navbar() {
           <Link to="/draw">Monthly Draw</Link>
           <Link to="/subscription">Subscription</Link>
           <Link to="/winner-proof">Winnings</Link>
+
+          {profile?.role === "admin" && <Link to="/admin">Admin</Link>}
         </nav>
 
         <div className="nav-actions user-nav-actions">
