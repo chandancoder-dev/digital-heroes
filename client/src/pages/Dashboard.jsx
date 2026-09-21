@@ -157,7 +157,12 @@ function Dashboard() {
       </section>
 
       <section className="dashboard-grid">
-        <div className="dashboard-card">
+        {/* Subscription */}
+        <button
+          type="button"
+          className="dashboard-card dashboard-card-clickable"
+          onClick={() => navigate("/subscription")}
+        >
           <span>SUBSCRIPTION</span>
 
           <h2>
@@ -179,9 +184,14 @@ function Dashboard() {
                   }`
                 : "Subscribe to participate in platform features."}
           </p>
-        </div>
+        </button>
 
-        <div className="dashboard-card">
+        {/* Scores */}
+        <button
+          type="button"
+          className="dashboard-card dashboard-card-clickable"
+          onClick={() => navigate("/scores")}
+        >
           <span>YOUR SCORES</span>
 
           <h2>{loadingScores ? "..." : `${scoreCount} / 5`}</h2>
@@ -191,9 +201,14 @@ function Dashboard() {
               ? `Latest Stableford score: ${latestScore}`
               : "Your latest Stableford scores will appear here."}
           </p>
-        </div>
+        </button>
 
-        <div className="dashboard-card">
+        {/* Charity */}
+        <button
+          type="button"
+          className="dashboard-card dashboard-card-clickable"
+          onClick={() => navigate("/charities")}
+        >
           <span>CHARITY</span>
 
           <h2>{loadingCharity ? "..." : charityName || "Not selected"}</h2>
@@ -205,15 +220,35 @@ function Dashboard() {
                 ? `${contribution}% contribution`
                 : "Choose a charity and set your contribution percentage."}
           </p>
-        </div>
+        </button>
 
-        <div className="dashboard-card">
+        {/* Monthly Draw */}
+        <button
+          type="button"
+          className="dashboard-card dashboard-card-clickable"
+          onClick={() => navigate("/draw")}
+        >
+          <span>MONTHLY DRAW</span>
+
+          <h2>View Draw</h2>
+
+          <p>
+            Check your numbers, draw participation and monthly draw results.
+          </p>
+        </button>
+
+        {/* Winnings */}
+        <button
+          type="button"
+          className="dashboard-card dashboard-card-clickable"
+          onClick={() => navigate("/winner-proof")}
+        >
           <span>WINNINGS</span>
 
           <h2>₹0</h2>
 
           <p>Your winnings and payment status will appear here.</p>
-        </div>
+        </button>
       </section>
 
       <section className="dashboard-section">

@@ -12,6 +12,7 @@ import Draw from "./pages/Draw";
 import WinnerProof from "./pages/WinnerProof";
 import AdminDashboard from "./pages/AdminDashboard";
 
+import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
 
@@ -22,17 +23,30 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<Home />} />
+          {/* Public Home */}
+          <Route
+            path="/"
+            element={
+              <>
+                <Navbar />
+                <Home />
+              </>
+            }
+          />
+
+          {/* Public Authentication */}
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
-          {/* Protected user routes */}
+          {/* Protected User Routes */}
           <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <Dashboard />
+                <>
+                  <Navbar />
+                  <Dashboard />
+                </>
               </ProtectedRoute>
             }
           />
@@ -41,7 +55,10 @@ function App() {
             path="/scores"
             element={
               <ProtectedRoute>
-                <Scores />
+                <>
+                  <Navbar />
+                  <Scores />
+                </>
               </ProtectedRoute>
             }
           />
@@ -50,7 +67,10 @@ function App() {
             path="/charities"
             element={
               <ProtectedRoute>
-                <Charities />
+                <>
+                  <Navbar />
+                  <Charities />
+                </>
               </ProtectedRoute>
             }
           />
@@ -59,7 +79,10 @@ function App() {
             path="/subscription"
             element={
               <ProtectedRoute>
-                <Subscription />
+                <>
+                  <Navbar />
+                  <Subscription />
+                </>
               </ProtectedRoute>
             }
           />
@@ -68,7 +91,10 @@ function App() {
             path="/draw"
             element={
               <ProtectedRoute>
-                <Draw />
+                <>
+                  <Navbar />
+                  <Draw />
+                </>
               </ProtectedRoute>
             }
           />
@@ -77,12 +103,15 @@ function App() {
             path="/winner-proof"
             element={
               <ProtectedRoute>
-                <WinnerProof />
+                <>
+                  <Navbar />
+                  <WinnerProof />
+                </>
               </ProtectedRoute>
             }
           />
 
-          {/* Protected admin route */}
+          {/* Protected Admin Route */}
           <Route
             path="/admin"
             element={
