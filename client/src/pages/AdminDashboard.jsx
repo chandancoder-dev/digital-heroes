@@ -15,10 +15,12 @@ function AdminDashboard() {
   const [draws, setDraws] = useState([]);
   const [winners, setWinners] = useState([]);
   const [winnerProofs, setWinnerProofs] = useState({});
+  const [payouts, setPayouts] = useState([]);
 
   const [loading, setLoading] = useState(true);
   const [runningSimulation, setRunningSimulation] = useState(false);
   const [processingWinner, setProcessingWinner] = useState(null);
+  const [processingPayout, setProcessingPayout] = useState(null);
 
   const [simulationResult, setSimulationResult] = useState(null);
   const [message, setMessage] = useState("");
@@ -34,6 +36,7 @@ function AdminDashboard() {
       charitiesResult,
       winnersResult,
       drawsResult,
+      payoutsResult,
     ] = await Promise.all([
       supabase.from("profiles").select("id", { count: "exact", head: true }),
 
@@ -56,6 +59,11 @@ function AdminDashboard() {
         .from("draws")
         .select("*")
         .order("draw_month", { ascending: false }),
+
+      supabase
+        .from("payouts")
+        .select("*")
+        .order("created_at", { ascending: false }),
     ]);
 
     if (usersResult.error) {
@@ -81,6 +89,10 @@ function AdminDashboard() {
       console.error("Draws loading error:", drawsResult.error.message);
     }
 
+    if (payoutsResult.error) {
+      console.error("Payouts loading error:", payoutsResult.error.message);
+    }
+
     const loadedWinners = winnersResult.data || [];
 
     setStats({
@@ -92,6 +104,7 @@ function AdminDashboard() {
 
     setDraws(drawsResult.data || []);
     setWinners(loadedWinners);
+    setPayouts(payoutsResult.data || []);
 
     await loadWinnerProofs(loadedWinners);
 
@@ -178,18 +191,67 @@ function AdminDashboard() {
     setMessage("");
     setError("");
 
-    const { error } = await supabase
+    const selectedWinner = winners.find((winner) => winner.id === winnerId);
+
+    if (!selectedWinner) {
+      setError("Winner record not found.");
+      setProcessingWinner(null);
+      return;
+    }
+
+    const { error: winnerError } = await supabase
       .from("winners")
       .update({
         verification_status: status,
       })
       .eq("id", winnerId);
 
-    if (error) {
-      console.error("Winner verification error:", error.message);
-      setError(`Unable to update winner: ${error.message}`);
+    if (winnerError) {
+      console.error("Winner verification error:", winnerError.message);
+
+      setError(`Unable to update winner: ${winnerError.message}`);
+
       setProcessingWinner(null);
       return;
+    }
+
+    if (status === "approved") {
+      const { data: existingPayout, error: payoutCheckError } = await supabase
+        .from("payouts")
+        .select("id")
+        .eq("winner_id", winnerId)
+        .maybeSingle();
+
+      if (payoutCheckError) {
+        console.error("Payout check error:", payoutCheckError.message);
+
+        setError(
+          `Winner approved, but payout check failed: ${payoutCheckError.message}`,
+        );
+
+        setProcessingWinner(null);
+        return;
+      }
+
+      if (!existingPayout) {
+        const { error: payoutError } = await supabase.from("payouts").insert({
+          winner_id: winnerId,
+          user_id: selectedWinner.user_id,
+          amount: selectedWinner.prize_amount,
+          status: "pending",
+        });
+
+        if (payoutError) {
+          console.error("Payout creation error:", payoutError.message);
+
+          setError(
+            `Winner approved, but payout creation failed: ${payoutError.message}`,
+          );
+
+          setProcessingWinner(null);
+          return;
+        }
+      }
     }
 
     setWinners((currentWinners) =>
@@ -203,13 +265,82 @@ function AdminDashboard() {
       ),
     );
 
+    await loadAdminData();
+
     setMessage(
       status === "approved"
-        ? "Winner proof approved successfully."
+        ? "Winner approved and payout created successfully."
         : "Winner proof rejected.",
     );
 
     setProcessingWinner(null);
+  };
+
+  const updatePayoutStatus = async (payoutId, status) => {
+    setProcessingPayout(payoutId);
+    setMessage("");
+    setError("");
+
+    let paymentReference = null;
+
+    if (status === "paid") {
+      paymentReference = window.prompt("Enter the payment reference:");
+
+      if (paymentReference === null) {
+        setProcessingPayout(null);
+        return;
+      }
+
+      paymentReference = paymentReference.trim();
+
+      if (!paymentReference) {
+        setError("Payment reference is required.");
+        setProcessingPayout(null);
+        return;
+      }
+    }
+
+    const updateData = {
+      status,
+    };
+
+    if (status === "paid") {
+      updateData.payment_reference = paymentReference;
+      updateData.paid_at = new Date().toISOString();
+    }
+
+    const { error: payoutError } = await supabase
+      .from("payouts")
+      .update(updateData)
+      .eq("id", payoutId);
+
+    if (payoutError) {
+      console.error("Payout update error:", payoutError.message);
+
+      setError(`Unable to update payout: ${payoutError.message}`);
+
+      setProcessingPayout(null);
+      return;
+    }
+
+    setPayouts((currentPayouts) =>
+      currentPayouts.map((payout) =>
+        payout.id === payoutId
+          ? {
+              ...payout,
+              ...updateData,
+            }
+          : payout,
+      ),
+    );
+
+    setMessage(
+      status === "paid"
+        ? "Payout marked as paid successfully."
+        : `Payout status updated to ${status}.`,
+    );
+
+    setProcessingPayout(null);
   };
 
   const formatMatchType = (matchType) => {
@@ -236,7 +367,6 @@ function AdminDashboard() {
 
   return (
     <main className="admin-page">
-      {/* Header */}
       <section className="admin-header">
         <div>
           <span className="dashboard-eyebrow">ADMIN CONTROL CENTER</span>
@@ -249,7 +379,6 @@ function AdminDashboard() {
         </div>
       </section>
 
-      {/* Statistics */}
       <section className="admin-stats-grid">
         <div className="admin-stat-card">
           <span>TOTAL USERS</span>
@@ -272,7 +401,6 @@ function AdminDashboard() {
         </div>
       </section>
 
-      {/* Draw Management */}
       <section className="admin-section">
         <div className="admin-section-header">
           <div>
@@ -340,7 +468,6 @@ function AdminDashboard() {
         {error && <p className="winner-proof-error">{error}</p>}
       </section>
 
-      {/* Simulation Result */}
       {simulationResult && (
         <section className="admin-section">
           <div className="admin-section-header">
@@ -387,7 +514,6 @@ function AdminDashboard() {
         </section>
       )}
 
-      {/* Winner Management */}
       <section className="admin-section">
         <div className="admin-section-header">
           <div>
@@ -482,6 +608,67 @@ function AdminDashboard() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="admin-section">
+        <div className="admin-section-header">
+          <div>
+            <span className="dashboard-eyebrow">PAYOUT MANAGEMENT</span>
+
+            <h2>Payouts</h2>
+          </div>
+        </div>
+
+        {payouts.length === 0 ? (
+          <p>No payouts available.</p>
+        ) : (
+          <div className="admin-table-wrapper">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Payment Reference</th>
+                  <th>Paid At</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {payouts.map((payout) => (
+                  <tr key={payout.id}>
+                    <td>₹{Number(payout.amount || 0).toLocaleString()}</td>
+
+                    <td>
+                      <span className="admin-status">{payout.status}</span>
+                    </td>
+
+                    <td>{payout.payment_reference || "—"}</td>
+
+                    <td>{formatDate(payout.paid_at)}</td>
+
+                    <td>
+                      {payout.status !== "paid" ? (
+                        <button
+                          type="button"
+                          className="admin-approve-button"
+                          onClick={() => updatePayoutStatus(payout.id, "paid")}
+                          disabled={processingPayout === payout.id}
+                        >
+                          {processingPayout === payout.id
+                            ? "Updating..."
+                            : "Mark Paid"}
+                        </button>
+                      ) : (
+                        <span>Paid</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
