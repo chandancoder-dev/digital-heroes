@@ -1840,7 +1840,11 @@
 }
 
 .subscription-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  margin-top: 20px;
   padding: 15px 20px;
   border: none;
   border-radius: 10px;
@@ -1849,6 +1853,7 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  box-sizing: border-box;
   transition:
     background 0.2s ease,
     transform 0.2s ease;
