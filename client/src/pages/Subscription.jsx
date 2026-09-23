@@ -30,7 +30,10 @@ function Subscription() {
 
   useEffect(() => {
     const loadSubscription = async () => {
-      if (!user) return;
+      if (!user) {
+        setLoading(false);
+        return;
+      }
 
       setLoading(true);
 
@@ -54,52 +57,85 @@ function Subscription() {
     loadSubscription();
   }, [user]);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paymentStatus = params.get("payment");
+
+    if (paymentStatus === "success") {
+      setMessage("Payment successful. Your subscription is now active.");
+
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    if (paymentStatus === "failed") {
+      setMessage(
+        "Payment was unsuccessful. Your subscription was not activated.",
+      );
+
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
   const handleSubscribe = async () => {
-    if (!user) return;
+    if (!user) {
+      setMessage("Please log in before subscribing.");
+      return;
+    }
 
     setSubscribing(true);
     setMessage("");
 
-    const now = new Date();
-
-    const periodEnd = new Date(now);
-
-    if (selectedPlan === "monthly") {
-      periodEnd.setMonth(periodEnd.getMonth() + 1);
-    } else {
-      periodEnd.setFullYear(periodEnd.getFullYear() + 1);
-    }
-
-    const { data, error } = await supabase
-      .from("subscriptions")
-      .upsert(
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/payu/create-payment",
         {
-          user_id: user.id,
-          plan_type: selectedPlan,
-          status: "active",
-          amount: plan.price,
-          currency: "INR",
-          started_at: now.toISOString(),
-          current_period_end: periodEnd.toISOString(),
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            userId: user.id,
+            planType: selectedPlan,
+            firstname:
+              user.user_metadata?.full_name ||
+              user.user_metadata?.name ||
+              "Digital Heroes User",
+            email: user.email,
+            phone: user.user_metadata?.phone || "9999999999",
+          }),
         },
-        {
-          onConflict: "user_id",
-        },
-      )
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Subscription error:", error.message);
-      setMessage("Unable to activate subscription. Please try again.");
-    } else {
-      setCurrentSubscription(data);
-      setMessage(
-        `Demo subscription activated successfully on the ${plan.name.toLowerCase()} plan.`,
       );
-    }
 
-    setSubscribing(false);
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to create payment.");
+      }
+
+      const payment = result.payment;
+
+      const form = document.createElement("form");
+
+      form.method = "POST";
+      form.action = "https://test.payu.in/_payment";
+
+      Object.entries(payment).forEach(([key, value]) => {
+        const input = document.createElement("input");
+
+        input.type = "hidden";
+        input.name = key;
+        input.value = value ?? "";
+
+        form.appendChild(input);
+      });
+
+      document.body.appendChild(form);
+      form.submit();
+    } catch (error) {
+      console.error("Payment initiation error:", error);
+      setMessage(error.message || "Unable to start payment. Please try again.");
+      setSubscribing(false);
+    }
   };
 
   const handleCancel = async () => {
@@ -206,10 +242,10 @@ function Subscription() {
             disabled={subscribing || loading}
           >
             {subscribing
-              ? "Activating..."
+              ? "Opening Payment..."
               : currentSubscription?.status === "active"
                 ? "Change Subscription"
-                : "Activate Demo Subscription"}
+                : "Subscribe & Pay"}
           </button>
 
           {message && <p className="subscription-message">{message}</p>}
