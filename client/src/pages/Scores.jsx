@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 
@@ -13,9 +14,48 @@ function Scores() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+
+  const [hasActiveSubscription, setHasActiveSubscription] = useState(false);
 
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const loadSubscription = async () => {
+    if (!user) {
+      setHasActiveSubscription(false);
+      setSubscriptionLoading(false);
+      return false;
+    }
+
+    setSubscriptionLoading(true);
+
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select("status, current_period_end")
+      .eq("user_id", user.id)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Subscription loading error:", error.message);
+      setHasActiveSubscription(false);
+      setSubscriptionLoading(false);
+      return false;
+    }
+
+    const isActive =
+      data?.status === "active" &&
+      (!data.current_period_end ||
+        new Date(data.current_period_end) > new Date());
+
+    setHasActiveSubscription(isActive);
+    setSubscriptionLoading(false);
+
+    return isActive;
+  };
 
   const loadScores = async () => {
     if (!user) return;
@@ -40,7 +80,24 @@ function Scores() {
   };
 
   useEffect(() => {
-    loadScores();
+    const initializeScoresPage = async () => {
+      if (!user) {
+        setLoading(false);
+        setSubscriptionLoading(false);
+        return;
+      }
+
+      const active = await loadSubscription();
+
+      if (active) {
+        await loadScores();
+      } else {
+        setScores([]);
+        setLoading(false);
+      }
+    };
+
+    initializeScoresPage();
   }, [user]);
 
   const resetForm = () => {
@@ -54,6 +111,16 @@ function Scores() {
 
     setError("");
     setMessage("");
+
+    const active = await loadSubscription();
+
+    if (!active) {
+      resetForm();
+      setError(
+        "An active subscription is required to add or edit golf scores.",
+      );
+      return;
+    }
 
     const numericScore = Number(score);
 
@@ -167,13 +234,20 @@ function Scores() {
     setSaving(false);
   };
 
-  const handleEdit = (item) => {
+  const handleEdit = async (item) => {
+    setError("");
+    setMessage("");
+
+    const active = await loadSubscription();
+
+    if (!active) {
+      setError("An active subscription is required to edit golf scores.");
+      return;
+    }
+
     setEditingId(item.id);
     setScore(String(item.score));
     setScoreDate(item.score_date);
-
-    setError("");
-    setMessage("");
 
     window.scrollTo({
       top: 0,
@@ -184,6 +258,13 @@ function Scores() {
   const handleDelete = async (id) => {
     setError("");
     setMessage("");
+
+    const active = await loadSubscription();
+
+    if (!active) {
+      setError("An active subscription is required to delete golf scores.");
+      return;
+    }
 
     const { error } = await supabase
       .from("scores")
@@ -204,6 +285,48 @@ function Scores() {
 
     await loadScores();
   };
+
+  if (subscriptionLoading || loading) {
+    return (
+      <main className="scores-page">
+        <section className="scores-header">
+          <span>SCORE TRACKER</span>
+          <h1>Your latest golf scores</h1>
+          <p>Checking your subscription access...</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!hasActiveSubscription) {
+    return (
+      <main className="scores-page">
+        <section className="scores-header">
+          <span>SCORE TRACKER</span>
+
+          <h1>Subscribe to track your scores.</h1>
+
+          <p>
+            An active Digital Heroes subscription is required before you can
+            enter, edit, or delete golf scores.
+          </p>
+        </section>
+
+        <section className="score-form-card">
+          <h2>Score entry is locked</h2>
+
+          <p>
+            Choose a monthly or yearly plan to unlock Stableford score tracking
+            and continue participating in the Digital Heroes experience.
+          </p>
+
+          <Link to="/subscription" className="subscription-button">
+            View Subscription Plans
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="scores-page">
@@ -283,9 +406,7 @@ function Scores() {
           <strong>{scores.length} / 5</strong>
         </div>
 
-        {loading ? (
-          <p>Loading scores...</p>
-        ) : scores.length === 0 ? (
+        {scores.length === 0 ? (
           <p>No scores added yet.</p>
         ) : (
           <div className="scores-list">
